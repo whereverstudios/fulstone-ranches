@@ -295,6 +295,8 @@ void main(){
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); }).observe(hero);
   new ResizeObserver(size).observe(hero);
   say(); if (still) hero.classList.add('ready');
+  /* never leave the field unwatered: if the browser pauses animation (background tab, slow device), finish the intro */
+  setTimeout(() => { if (reveal < 1) { skip(); drawGround(); drawOverlay(); placeKnob(); } }, 3200);
   document.fonts?.ready.then(size);
   addEventListener('load', () => setTimeout(warm, 600));
 })();
