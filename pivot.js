@@ -1,21 +1,15 @@
 /* The Fulstone pivot: an aerial center-pivot field that doubles as a year.
-   One turn of the arm = twelve months, January at the top, running clockwise.
+   One turn of the arm = four seasons, winter at the top, running clockwise.
    Ground and crop are a WebGL shader; arm, spray, cattle and labels are 2D canvas. */
 (() => {
-  const YEAR = [
-    ['January', 'Sale season', 'Last year’s heifers and steers finish selling through Western Video Market. The cows are home on feed.', 'm01', 'Cows and calves gathered on the feed ground'],
-    ['February', 'Calves on the ground', 'New calves arrive in the cold. Each one is checked and tagged beside its mother.', 'm02', 'A newborn calf being tagged in the pasture'],
-    ['March', 'Waking the soil', 'Compost is ready and the worm tea is brewing while the calves find their legs.', 'm03', 'A black calf standing under a spring sky'],
-    ['April', 'Branding', 'Neighbors and family show up, and every calf gets the Fulstone brand.', 'm04', 'A crew branding a calf in an open field'],
-    ['May', 'Water on', 'The pivots start walking. Compost tea goes out with the water, so every pass feeds the soil.', 'm05', 'Sprinklers running over a green field below the mountains'],
-    ['June', 'First cutting', 'The swather goes in and the first windrows of the year dry in the valley sun.', 'm06', 'A swather laying down windrows of hay'],
-    ['July', 'Second cutting', 'Leafier and finer than the first. This is where premium horse alfalfa starts.', 'm07', 'A tractor working among fresh bales at golden hour'],
-    ['August', 'High range', 'The herd grazes summer country under the Sierra while the hay ground keeps growing.', 'm08', 'Cattle grazing sagebrush range below the Sierra'],
-    ['September', 'Third cutting', 'Cool nights, soft leafy hay, and the last big push to fill the stacks.', 'm09', 'Rows of bales across a field below a mountain'],
-    ['October', 'Bringing them home', 'Horses, dogs and a lot of dust. The cattle come down off the range.', 'm10', 'A rider and dogs trailing cattle down a dusty road'],
-    ['November', 'Grazing the stubble', 'Cattle clean up the hay fields and fertilize next year’s crop as they go.', 'm11', 'A herd on golden grass, seen between a horse’s ears'],
-    ['December', 'Sorting and shipping', 'Calves are sorted and consigned for the December and January video sales.', 'm12', 'Looking over a cow from the cab of a ranch truck'],
+  const SEASONS = [
+    ['Winter', 'Sale season and new calves', 'Last year’s calves sell by video in December and January, and the next ones start arriving in the cold.', 'm02', 'A newborn calf being tagged in the pasture'],
+    ['Spring', 'Branding and water on', 'Every calf gets the Fulstone brand. Then the pivots start up, sending compost tea out with the water.', 'm04', 'A crew branding a calf in an open field'],
+    ['Summer', 'Cutting and baling hay', 'Cut it, dry it, bale it, stack it, and go again, while the herd grazes range under the Sierra.', 'm07', 'A tractor working among fresh bales at golden hour'],
+    ['Fall', 'Bringing the herd home', 'The last hay goes in the stack. Horses and dogs trail the cattle home to clean up the fields.', 'm10', 'A rider and dogs trailing cattle down a dusty road'],
   ];
+  /* the dial is turned so winter (December to February) is centered at the top */
+  const TILT = 1 / 24;
   const COLORS = ['#cbc4ad','#b9ae88','#9ea160','#7ba043','#4e8c33','#3f7d2b','#548e30','#2f7029','#6f9438','#ad9b48','#c4a354','#c6b688']
     .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
 
@@ -24,15 +18,21 @@
   const gc = document.getElementById('ground');
   const oc = document.getElementById('overlay');
   const knob = document.getElementById('knob');
-  const hint = document.getElementById('hint');
+  const callout = document.getElementById('today');
+  const hub = document.getElementById('hub');
   const out = { month: document.getElementById('r-month'), title: document.getElementById('r-title'), text: document.getElementById('r-text'), img: document.getElementById('r-img') };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TAU = Math.PI * 2, mod1 = v => ((v % 1) + 1) % 1;
 
   const now = new Date();
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const today = (now.getMonth() + (now.getDate() - .5) / days) / 12;
+  const today = mod1((now.getMonth() + (now.getDate() - .5) / days) / 12 - TILT);
   let arm = today, target = today, reveal = still ? 1 : 0, shown = -1;
+  /* the arm walks by itself, one turn every LAP seconds, and stops for a moment on today's date */
+  const LAP = 96, HOLD = 4500, AFTER_TOUCH = 8000;
+  let playing = !still, resumeAt = 0, wasToday = false;
+  const dateName = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  callout.textContent = 'Today, ' + dateName;
   let W = 0, H = 0, cx = 0, cy = 0, R = 0, dpr = 1, visible = true, dragging = false, t0 = 0;
 
   /* ---------- ground shader ---------- */
@@ -79,7 +79,7 @@ void main(){
   float inside=smoothstep(1.+e,1.-e,r);
   if(inside>0.){
     float t=fract(atan(q.x,-q.y)/6.2831853+1.);
-    float tw=fract(t+(noise(q*9.)-.5)*.022+1.);
+    float tw=fract(t+.0416667+(noise(q*9.)-.5)*.022+1.);
     vec3 f=vec3(0.); float ws=0.;
     for(int i=0;i<12;i++){ float w=near(tw,float(i)); f+=uS[i]*w; ws+=w; }
     f/=max(ws,.001);
@@ -144,7 +144,7 @@ void main(){
 
   /* ---------- cattle: they live in the fall and winter ground and shy from the arm ---------- */
   const cows = Array.from({ length: 30 }, (_, i) => {
-    const a = (9.25 + Math.random() * 2.5) / 12, r = .3 + Math.random() * .6;
+    const a = (8.75 + Math.random() * 2.5) / 12, r = .3 + Math.random() * .6;
     return { x: Math.sin(a * TAU) * r, y: -Math.cos(a * TAU) * r, h: Math.random() * TAU, v: 0, c: i % 9 === 0 ? '#6e2f1a' : '#191613', calf: i % 4 === 1 };
   });
   function moveCows(dt) {
@@ -154,7 +154,7 @@ void main(){
       const along = c.x * ax + c.y * ay, side = c.x * -ay + c.y * ax;
       let want = null, speed = Math.random() < .5 ? .004 : 0;
       if (along > 0 && Math.abs(side) < .13) { want = Math.atan2(ax * Math.sign(side || 1), -ay * Math.sign(side || 1)); speed = .3; }
-      else if (a < 9.1 / 12 || a > 11.9 / 12) { const h = 10.5 / 12 * TAU; want = Math.atan2(-Math.cos(h) * .6 - c.y, Math.sin(h) * .6 - c.x); speed = .1; }
+      else if (a < 8.6 / 12 || a > 11.4 / 12) { const h = 10 / 12 * TAU; want = Math.atan2(-Math.cos(h) * .6 - c.y, Math.sin(h) * .6 - c.x); speed = .1; }
       else if (r > .92 || r < .2) { want = Math.atan2(c.y * (r > .9 ? -1 : 1), c.x * (r > .9 ? -1 : 1)); speed = .03; }
       if (want !== null) { let d = want - c.h; d = Math.atan2(Math.sin(d), Math.cos(d)); c.h += d * Math.min(1, dt * 7); }
       else c.h += (Math.random() - .5) * dt * 1.6;
@@ -169,9 +169,11 @@ void main(){
   function drawOverlay() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     const s = R / 400;
-    /* month ticks on the ring road */
+    /* where one season meets the next */
     x.strokeStyle = 'rgba(23,33,15,.45)'; x.lineWidth = 1.5;
-    for (let i = 0; i < 12; i++) { const b = i / 12 * TAU, a = Math.sin(b), c = -Math.cos(b); x.beginPath(); x.moveTo(cx + a * (R + 2), cy + c * (R + 2)); x.lineTo(cx + a * (R + 13), cy + c * (R + 13)); x.stroke(); }
+    for (let i = 0; i < 4; i++) { const b = (i + .5) / 4 * TAU, a = Math.sin(b), c = -Math.cos(b); x.beginPath(); x.moveTo(cx + a * (R + 2), cy + c * (R + 2)); x.lineTo(cx + a * (R + 13), cy + c * (R + 13)); x.stroke(); }
+    /* today's date, marked on the field */
+    { const a = today * TAU, c = Math.sin(a), e = -Math.cos(a); x.strokeStyle = '#f2602e'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx + c * R * .93, cy + e * R * .93); x.lineTo(cx + c * (R + 13), cy + e * (R + 13)); x.stroke(); }
     /* cattle */
     if (reveal >= 1) for (const c of cows) {
       const k = Math.max(.62, s) * (c.calf ? .68 : 1);
@@ -179,6 +181,20 @@ void main(){
       x.fillStyle = 'rgba(40,30,10,.32)'; x.beginPath(); x.ellipse(2.5 * k, 3 * k, 6.5 * k, 3 * k, 0, 0, TAU); x.fill();
       x.fillStyle = c.c; x.beginPath(); x.ellipse(0, 0, 6.4 * k, 2.9 * k, 0, 0, TAU); x.fill();
       x.beginPath(); x.ellipse(7 * k, 0, 2.4 * k, 1.6 * k, 0, 0, TAU); x.fill(); x.restore();
+    }
+    /* live weather over the field */
+    const sky = hero.dataset.sky, clock = performance.now() / 1000;
+    if (sky && sky !== 'clear') {
+      x.save(); x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.clip();
+      for (let i = 0; i < 3; i++) {
+        const px = cx + (((clock * .012 + i * .37) % 1) * 3 - 1.5) * R, py = cy + (i - 1) * R * .55, r = R * (.42 + i * .08);
+        for (const [u, v, k] of [[0, 0, 1], [.7, .18, .75], [-.65, .12, .7]]) { const X = px + u * r, Y = py + v * r, g = x.createRadialGradient(X, Y, 0, X, Y, r * k); g.addColorStop(0, 'rgba(20,32,30,.24)'); g.addColorStop(.6, 'rgba(20,32,30,.13)'); g.addColorStop(1, 'rgba(20,32,30,0)'); x.fillStyle = g; x.fillRect(X - r, Y - r, r * 2, r * 2); }
+      }
+      if (sky !== 'cloud') { x.strokeStyle = 'rgba(214,232,240,.6)'; x.fillStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1; x.beginPath();
+        for (let i = 0; i < 170; i++) { const a = mod1(Math.sin(i * 12.9898) * 43758.5453), b = mod1(Math.sin(i * 78.233) * 12543.123), z = .5 + mod1(Math.sin(i * 39.425) * 9631.77), fall = sky === 'snow' ? .09 : .9, Y = cy + (((b + clock * fall * z) % 1) * 2 - 1) * R, X = cx + (a * 2 - 1) * R + (sky === 'snow' ? Math.sin(clock + i) * 6 : 0);
+          if (sky === 'snow') { x.moveTo(X, Y); x.arc(X, Y, 1 + z, 0, TAU); } else { x.moveTo(X, Y); x.lineTo(X - 2, Y + 11 * z); } }
+        sky === 'snow' ? x.fill() : x.stroke(); }
+      x.restore();
     }
     /* the arm, drawn pointing up then turned */
     x.save(); x.translate(cx, cy);
@@ -210,26 +226,25 @@ void main(){
     };
     truss(lx, ly, true); truss(0, 0, false);
     x.restore();
-    /* pivot point */
-    x.fillStyle = '#17210f'; x.beginPath(); x.arc(cx, cy, 10 * s + 1, 0, TAU); x.fill();
-    x.fillStyle = '#f4f6f3'; x.beginPath(); x.arc(cx, cy, 5 * s, 0, TAU); x.fill();
   }
 
-  /* ---------- month buttons and readout ---------- */
-  const months = YEAR.map((m, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'mo'; b.textContent = m[0].slice(0, 3); b.setAttribute('aria-label', `${m[0]}: ${m[1]}`);
-    b.addEventListener('click', e => { e.stopPropagation(); skip(); setTo((i + .5) / 12); });
+  /* ---------- season buttons and readout ---------- */
+  const picks = SEASONS.map((m, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mo'; b.textContent = m[0]; b.setAttribute('aria-label', `${m[0]}: ${m[1]}`);
+    b.addEventListener('click', e => { e.stopPropagation(); skip(); setTo(i / 4); });
     slot.append(b); return b;
   });
-  YEAR.forEach(m => { const i = new Image(); i.decoding = 'async'; m.im = i; });
-  const warm = () => YEAR.forEach(m => m.im.src = `media/${m[3]}.jpg`);
+  SEASONS.forEach(m => { const i = new Image(); i.decoding = 'async'; m.im = i; });
+  const warm = () => SEASONS.forEach(m => m.im.src = `media/${m[3]}.jpg`);
   function say() {
-    const f = mod1(arm) * 12, i = Math.floor(f) % 12;
+    const i = Math.floor(mod1(arm + 1 / 8) * 4) % 4;
     knob.setAttribute('aria-valuenow', i + 1);
+    const m = SEASONS[i], gap = Math.abs(mod1(arm - today + .5) - .5), isToday = reveal >= 1 && gap < .01;
+    if (isToday !== wasToday || i !== shown) out.month.textContent = isToday ? 'Today, ' + dateName : m[0] + ' on the ranch';
+    wasToday = isToday; hero.classList.toggle('is-today', isToday);
     if (i === shown) return; shown = i;
-    const m = YEAR[i];
-    months.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-    out.month.textContent = m[0]; out.title.textContent = m[1]; out.text.textContent = m[2];
+    picks.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+    out.title.textContent = m[1]; out.text.textContent = m[2];
     out.img.src = `media/${m[3]}.jpg`; out.img.alt = m[4];
     knob.setAttribute('aria-valuetext', `${m[0]}: ${m[1]}. ${m[2]}`);
   }
@@ -237,8 +252,6 @@ void main(){
     const a = arm * TAU;
     const px = cx + Math.sin(a) * R * .86, py = cy - Math.cos(a) * R * .86;
     knob.style.transform = `translate(${px}px,${py}px) translate(-50%,-50%) rotate(${a}rad)`;
-    /* hint sits inside the field, trailing the arm */
-    const h = a - .62; hint.style.transform = `translate(${cx + Math.sin(h) * R * .6}px,${cy - Math.cos(h) * R * .6}px) translate(-50%,-50%)`;
   }
 
   /* ---------- loop ---------- */
@@ -250,13 +263,17 @@ void main(){
       if (!t0) t0 = t;
       const p = Math.min(1, (t - t0) / 1900), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       reveal = p >= 1 ? 1 : e; arm = target = today + (p >= 1 ? 0 : e);
-      if (p >= 1) { hero.classList.add('ready'); say(); }
+      if (p >= 1) { hero.classList.add('ready'); resumeAt = t + HOLD; say(); }
     } else {
+      if (playing && !dragging && t > resumeAt) {
+        const go = dt / LAP, left = mod1(today - target);
+        if (left > 1e-6 && left <= go) { target += left; resumeAt = t + HOLD; } else target += go;
+      }
       const d = target - arm; arm += Math.abs(d) < .0004 ? d : d * Math.min(1, dt * (dragging ? 16 : 5));
       moveCows(dt); say();
     }
     drawGround(); drawOverlay(); placeKnob();
-    if (visible && !(still && !dragging && Math.abs(target - arm) < .0005)) raf = requestAnimationFrame(frame);
+    if (visible && !(still && !playing && !dragging && Math.abs(target - arm) < .0005)) raf = requestAnimationFrame(frame);
   }
   const kick = () => { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } };
 
@@ -266,31 +283,37 @@ void main(){
     cx = f.left - h.left + f.width / 2; cy = f.top - h.top + f.height / 2;
     R = Math.min(f.width, f.height) / 2 - (f.width > 520 ? 70 : 50);
     for (const c of [gc, oc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-    months.forEach((b, i) => { const a = (i + .5) / 12 * TAU, r = R + (f.width > 520 ? 38 : 28); b.style.transform = `translate(-50%,-50%) translate(${Math.sin(a) * r}px,${-Math.cos(a) * r}px)`; });
+    picks.forEach((b, i) => { const a = i / 4 * TAU, r = R + (f.width > 520 ? 36 : 27); b.style.transform = `translate(-50%,-50%) translate(${Math.sin(a) * r}px,${-Math.cos(a) * r}px)`; });
+    hub.style.transform = `translate(${cx}px,${cy}px) translate(-50%,-50%)`;
+    callout.style.transform = `translate(${cx + Math.sin(today * TAU) * R * .52}px,${cy - Math.cos(today * TAU) * R * .52}px) translate(-50%,-50%)`;
     drawGround(); drawOverlay(); placeKnob(); kick();
   }
 
   /* ---------- input ---------- */
   const at = e => { const h = hero.getBoundingClientRect(); return { x: e.clientX - h.left - cx, y: e.clientY - h.top - cy }; };
-  const setTo = v => { let d = mod1(v) - mod1(target); if (d > .5) d -= 1; if (d < -.5) d += 1; target += d; hero.classList.add('used'); kick(); };
+  const setTo = v => { let d = mod1(v) - mod1(target); if (d > .5) d -= 1; if (d < -.5) d += 1; target += d; resumeAt = performance.now() + AFTER_TOUCH; kick(); };
   const pointTo = e => { const p = at(e); setTo(Math.atan2(p.x, -p.y) / TAU); };
-  const skip = () => { if (reveal < 1) { reveal = 1; arm = target = today; hero.classList.add('ready'); say(); } };
+  const skip = () => { if (reveal < 1) { reveal = 1; arm = target = today; hero.classList.add('ready'); resumeAt = performance.now() + HOLD; say(); } };
   function start(e) { skip(); dragging = true; hero.classList.add('dragging'); e.currentTarget.setPointerCapture(e.pointerId); }
-  function end() { dragging = false; hero.classList.remove('dragging'); }
+  function end() { if (dragging) resumeAt = performance.now() + AFTER_TOUCH; dragging = false; hero.classList.remove('dragging'); }
   knob.addEventListener('pointerdown', e => { start(e); });
   knob.addEventListener('pointermove', e => { if (dragging) pointTo(e); });
   ['pointerup', 'pointercancel'].forEach(n => knob.addEventListener(n, end));
-  /* mouse can grab the field anywhere; touch taps a month so the page still scrolls */
-  slot.addEventListener('pointerdown', e => { if (e.target.closest('.mo')) return; const p = at(e); if (Math.hypot(p.x, p.y) > R + 44) return; if (e.pointerType === 'mouse') { e.preventDefault(); start(e); pointTo(e); } });
+  /* mouse can grab the field anywhere; touch taps a season so the page still scrolls */
+  slot.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const p = at(e); if (Math.hypot(p.x, p.y) > R + 44) return; if (e.pointerType === 'mouse') { e.preventDefault(); start(e); pointTo(e); } });
   slot.addEventListener('pointermove', e => { if (dragging) pointTo(e); });
   ['pointerup', 'pointercancel'].forEach(n => slot.addEventListener(n, end));
   slot.addEventListener('click', e => { const p = at(e); if (Math.hypot(p.x, p.y) <= R + 44) { skip(); pointTo(e); } });
   knob.addEventListener('keydown', e => {
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; let v;
-    if (step) v = (Math.floor(mod1(target) * 12) + step + .5) / 12;
-    else if (e.key === 'Home') v = .5 / 12; else if (e.key === 'End') v = 11.5 / 12; else return;
+    if (step) v = (Math.floor(mod1(target + 1 / 8) * 4) + step) / 4;
+    else if (e.key === 'Home') v = 0; else if (e.key === 'End') v = 3 / 4; else return;
     e.preventDefault(); skip(); setTo(v);
   });
+
+  const showPlay = () => { hub.classList.toggle('off', !playing); hub.setAttribute('aria-label', playing ? 'Pause the moving pivot' : 'Play the moving pivot'); };
+  hub.addEventListener('click', () => { skip(); playing = !playing; resumeAt = 0; if (!playing) target = arm; showPlay(); kick(); });
+  showPlay();
 
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); }).observe(hero);
   new ResizeObserver(size).observe(hero);
