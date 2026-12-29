@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fulstone Ranches | Hay, cattle and custom farming in Smith Valley, Nevada</title>
+<meta name="description" content="Regeneratively grown hay, natural Black Angus cattle and custom farming from the Fulstone family in Smith Valley, Nevada. Family owned since 1856. Call 775-465-2341.">
+<meta name="theme-color" content="#dcd9c6">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://fulstoneranches.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fulstone Ranches, Smith Valley, Nevada">
+<meta property="og:description" content="Regeneratively grown hay, natural Black Angus cattle and custom farming. Seven generations in Nevada.">
+<meta property="og:image" content="https://whereverstudios.github.io/fulstone-ranches/media/baling.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='195 60 262 236'%3E%3Cg fill='none' stroke='%230c6b1c' stroke-width='22'%3E%3Cpath d='M267 230 270 150C271 118 313 118 316 145c3 22 17 22 20 0 3-27 43-27 44 5l8 80M202 139h72M226 172h42M376 139h73M384 172h40'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="media/fonts/Hepta-Slab-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"Fulstone Ranches","legalName":"R.N. Fulstone Company","url":"https://fulstoneranches.com/","telephone":"+1-775-465-2341","email":"office@fulstoneranches.com","address":{"@type":"PostalAddress","addressLocality":"Smith","addressRegion":"NV","postalCode":"89430","addressCountry":"US"},"award":"2022 Environmental Stewardship Award, Region VI","sameAs":["https://www.facebook.com/fulstoneranches/","https://www.instagram.com/fulstoneranches/"]}</script>
+</head>
+<body>
+<a class="skip" href="#ranch">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="brand" viewBox="198 112 255 120"><path d="M267 230 270 150C271 118 313 118 316 145c3 22 17 22 20 0 3-27 43-27 44 5l8 80M202 139h72M226 172h42M376 139h73M384 172h40" fill="none" stroke="currentColor" stroke-width="14"/></symbol></svg>
+
+<header class="hero">
+  <canvas id="ground" aria-hidden="true"></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+  <div class="top">
+    <a class="logo" href="#"><svg viewBox="0 0 255 120" aria-hidden="true"><use href="#brand"/></svg>Fulstone Ranches</a>
+    <nav aria-label="Main"><a href="#hay">Hay</a><a href="#cattle">Cattle</a><a href="#custom">Custom farming</a><a href="#family">Family</a><a class="btn" href="#contact">Contact</a></nav>
+  </div>
+  <div class="hero-body">
+    <div class="say">
+      <div class="intro">
+        <h1>Hay and cattle from Smith Valley, Nevada</h1>
+        <p class="lede">The Fulstone family has worked Nevada ground since 1856. Turn the pivot to see what the ranch is doing any month of the year.</p>
+      </div>
+      <div class="readout">
+        <img id="r-img" src="media/m01.jpg" alt="" width="190" height="190">
+        <div><p class="month" id="r-month">January</p><h2 id="r-title">Sale season</h2><p id="r-text"></p></div>
+      </div>
+    </div>
+    <div class="field"></div>
+  </div>
+  <button id="knob" type="button" role="slider" aria-label="Month of the ranch year" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="#17210f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6 2.5 11 7 16M15 6l4.5 5-4.5 5M3 11h16"/></svg></button>
+  <div id="hint" aria-hidden="true">Drag the pivot</div>
+</header>
+
+<main>
+<section class="ranch" id="ranch">
+  <h2>Between the Sweetwaters and the Pine Nuts, a short drive from California</h2>
+  <div class="copy">
+    <p>R.N. Fulstone Company grows up to 10,000 tons of hay a year. It feeds animals across Nevada and California, and some of it ships as far as Japan and Korea.</p>
+    <p>The same ground raises 800 to 1,000 Black Angus heifers and steers each year. Between their own fields, the crew cuts, bales and hauls for neighbors around the valley.</p>
+  </div>
+  <figure><img src="media/baling.jpg" alt="A tractor working through rows of fresh green bales with mountains behind" loading="lazy" width="2048" height="1365"></figure>
+</section>
+
+<section class="hay" id="hay">
+  <div class="hay-head">
+    <h2>Fourteen kinds of hay. Which one do you need?</h2>
+    <p>Pick what you’re feeding and the right bales step out of the stack. Or pull any bale to read its tag.</p>
+  </div>
+  <div class="who"><p id="who-l">What are you feeding?</p>
+    <div role="group" aria-labelledby="who-l">
+      <button type="button" data-k="horse" aria-pressed="false">Horses</button><button type="button" data-k="work" aria-pressed="false">Working horses</button><button type="button" data-k="easy" aria-pressed="false">Easy keepers</button><button type="button" data-k="trail" aria-pressed="false">Trail and pack stock</button><button type="button" data-k="beef" aria-pressed="false">Beef cattle</button><button type="button" data-k="dairy" aria-pressed="false">Dairy cows</button><button type="button" data-k="goat" aria-pressed="false">Sheep and goats</button>
+    </div>
+    <p id="hits" role="status" style="font-weight:400"></p>
+  </div>
+  <div class="yard">
+    <div id="bale-info"></div>
+    <div id="stack" role="group" aria-label="All hays"></div>
+  </div>
+  <div class="ground-line"></div>
+</section>
+
+<section class="soil" id="soil">
+  <canvas id="roots" aria-hidden="true"></canvas>
+  <div class="in">
+    <h2>Good hay starts down here</h2>
+    <p class="lead">Since 2017 the ranch has grown hay without pesticides or synthetic fertilizers. The living soil does that work now.</p>
+    <figure><img src="media/field-walk.jpg" alt="Walking through a waist-high green field under heavy clouds" loading="lazy" width="1200" height="1200"></figure>
+    <dl>
+      <div><dt>Compost</dt><dd>Made on the ranch to Soil Food Web standards, full of the microbes that turn dirt into soil.</dd></div>
+      <div><dt>Worm tea</dt><dd>Brewed from worm castings and sent out through the irrigation, so the same pivots that water the hay also feed the ground under it.</dd></div>
+      <div><dt>Cattle</dt><dd>Regenerative grazing puts the herd to work on the pastures, returning natural fertility as they move.</dd></div>
+    </dl>
+    <div class="award">
+      <p>In 2022 the ranch won the regional Environmental Stewardship Award, for soil health and for rangeland work that protects habitat for the Bi-State sage-grouse.</p>
+      <a class="btn" href="https://youtu.be/AqAXfvdkjTg" target="_blank" rel="noopener">Watch the award film</a>
+    </div>
+  </div>
+</section>
+
+<section class="cattle" id="cattle">
+  <img src="media/herd.jpg" alt="A line of black Angus cattle looking straight at the camera" loading="lazy" width="1944" height="1296">
+  <div class="in">
+    <h2>Black Angus, raised without hormones or antibiotics</h2>
+    <div>
+      <p>The cow and calf herd is Verified Natural, Non-Hormone Treated, and Source and Age certified. If an animal gets sick and needs antibiotics, it is treated, tagged and sold separately from the natural cattle.</p>
+      <p>Cows are bred in spring, and the previous year’s heifers and steers are sold in late fall and winter. Most are consigned in December and January through <a href="https://www.wvmcattle.com" target="_blank" rel="noopener">Western Video Market</a>.</p>
+      <p><a href="#contact" data-topic="Cattle">Ask about this year’s cattle</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="custom" id="custom">
+  <div class="txt">
+    <h2>We’ll work your ground, too</h2>
+    <p>Custom farming and haying for local growers, from breaking ground on a new crop to loading the truck with the hay squeeze.</p>
+    <ul class="jobs"><li>Groundwork</li><li>irrigation</li><li>seeding</li><li>fertilizing</li><li>cutting</li><li>raking</li><li>baling</li><li>hauling</li><li>squeeze work</li></ul>
+    <a class="btn" href="#contact" data-topic="Custom farming">Ask about custom work</a>
+  </div>
+  <div class="pics">
+    <img src="media/equipment.jpg" alt="A line of red balers and haying equipment" loading="lazy" width="628" height="419">
+    <img src="media/stacker.jpg" alt="A bale wagon picking up hay in the field" loading="lazy" width="628" height="419">
+    <img src="media/seeder.jpg" alt="A green tractor and seeder parked at the barn" loading="lazy" width="628" height="419">
+  </div>
+</section>
+
+<section class="family" id="family">
+  <div class="head">
+    <h2>From Bath, England to Genoa, Nevada, in 1856</h2>
+    <p>The family has been working Nevada land and raising livestock ever since. The company was incorporated in 1957, and the sixth and seventh generations run it today.</p>
+  </div>
+  <div class="album" tabindex="0" role="region" aria-label="Family photographs, scroll sideways">
+    <figure><img src="media/h1.jpg" alt="Black and white photo of a rider on horseback in front of a herd" loading="lazy" width="628" height="484"></figure>
+    <figure><img src="media/h2.jpg" alt="Black and white photo of cattle along a feedlot fence" loading="lazy" width="628" height="479"></figure>
+    <figure><img src="media/h3.jpg" alt="A man and a small child standing on the step of a green tractor" loading="lazy" width="628" height="492"></figure>
+    <figure><img src="media/h4.jpg" alt="An adult and child in hats walking beside a feed bunk" loading="lazy" width="628" height="394"></figure>
+    <figure><img src="media/branding-bw.jpg" alt="Two cowboys handling a calf in a corral" loading="lazy" width="1000" height="1500"></figure>
+    <figure><img src="media/rider.jpg" alt="A rider in a straw hat sorting cattle in a pen" loading="lazy" width="960" height="960"></figure>
+    <figure><img src="media/dusk.jpg" alt="A tractor in the field at sunset" loading="lazy" width="881" height="1100"></figure>
+  </div>
+  <div class="quotes">
+    <blockquote><p>“I have bought Fulstone Hay for 25 years. They are a great family run business that cares about the land and the customers that buy their hay.”</p><footer>Colleen Wagner<span>Goat soap maker</span></footer></blockquote>
+    <blockquote><p>“I have used Fulstone Hay exclusively for the past six years and have been incredibly happy with my horses’ weight, performance, and stamina.”</p><footer>Jennifer Mortensen<span>Owner and trainer, Allaura Farms, Smith Valley</span></footer></blockquote>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="l">
+    <h2>Call the ranch</h2>
+    <a class="tel" href="tel:+17754652341">775-465-2341</a>
+    <p><a href="mailto:office@fulstoneranches.com">office@fulstoneranches.com</a></p>
+    <p>Smith Valley, Nevada</p>
+  </div>
+  <form id="inquiry">
+    <label>Name<input name="name" autocomplete="name" required></label>
+    <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+    <label class="full">What’s it about?<select name="topic"><option>Hay</option><option>Cattle</option><option>Custom farming</option><option>Something else</option></select></label>
+    <div class="full" id="chosen" hidden></div>
+    <label class="full">Message<textarea name="message" required></textarea></label>
+    <div class="full"><button class="btn" type="submit">Write the email</button><p id="sent" role="status" style="margin-top:.8rem"></p></div>
+  </form>
+</section>
+</main>
+
+<footer class="foot">
+  <a class="logo" href="#"><svg viewBox="0 0 255 120" aria-hidden="true"><use href="#brand"/></svg>Fulstone Ranches</a>
+  <ul><li><a href="https://www.facebook.com/fulstoneranches/">Facebook</a></li><li><a href="https://www.instagram.com/fulstoneranches/">Instagram</a></li><li><a href="https://www.nevadahaygrowers.com">Nevada Hay Growers</a></li><li><a href="https://www.shastalivestock.com">Shasta Livestock</a></li><li><a href="https://www.smith-valley.com">Smith Valley</a></li><li><a href="https://www.lyon-county.org">Lyon County</a></li></ul>
+  <p>© 2026 R.N. Fulstone Company. Site by <a href="https://whereverstudios.com">Wherever Studios</a></p>
+</footer>
+<script src="pivot.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
