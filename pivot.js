@@ -169,17 +169,9 @@ void main(){
   function drawOverlay() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
     const s = R / 400;
-    /* month labels on the ring road */
-    const cur = Math.floor(mod1(arm) * 12);
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    for (let i = 0; i < 12; i++) {
-      const a = (i + .5) / 12 * TAU, lr = R + (R > 230 ? 41 : 33);
-      x.font = `${i === cur ? 800 : 500} ${Math.max(12.5, 15 * s)}px "Libre Franklin", sans-serif`;
-      x.fillStyle = i === cur ? '#17210f' : 'rgba(23,33,15,.72)';
-      x.fillText(YEAR[i][0].slice(0, 3), cx + Math.sin(a) * lr, cy - Math.cos(a) * lr);
-      const b = i / 12 * TAU; x.strokeStyle = 'rgba(23,33,15,.4)'; x.lineWidth = 1;
-      x.beginPath(); x.moveTo(cx + Math.sin(b) * (R + 4), cy - Math.cos(b) * (R + 4)); x.lineTo(cx + Math.sin(b) * (R + 12), cy - Math.cos(b) * (R + 12)); x.stroke();
-    }
+    /* month ticks on the ring road */
+    x.strokeStyle = 'rgba(23,33,15,.45)'; x.lineWidth = 1.5;
+    for (let i = 0; i < 12; i++) { const b = i / 12 * TAU, a = Math.sin(b), c = -Math.cos(b); x.beginPath(); x.moveTo(cx + a * (R + 2), cy + c * (R + 2)); x.lineTo(cx + a * (R + 13), cy + c * (R + 13)); x.stroke(); }
     /* cattle */
     if (reveal >= 1) for (const c of cows) {
       const k = Math.max(.62, s) * (c.calf ? .68 : 1);
@@ -223,7 +215,12 @@ void main(){
     x.fillStyle = '#f4f6f3'; x.beginPath(); x.arc(cx, cy, 5 * s, 0, TAU); x.fill();
   }
 
-  /* ---------- readout ---------- */
+  /* ---------- month buttons and readout ---------- */
+  const months = YEAR.map((m, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mo'; b.textContent = m[0].slice(0, 3); b.setAttribute('aria-label', `${m[0]}: ${m[1]}`);
+    b.addEventListener('click', e => { e.stopPropagation(); skip(); setTo((i + .5) / 12); });
+    slot.append(b); return b;
+  });
   YEAR.forEach(m => { const i = new Image(); i.decoding = 'async'; m.im = i; });
   const warm = () => YEAR.forEach(m => m.im.src = `media/${m[3]}.jpg`);
   function say() {
@@ -231,16 +228,17 @@ void main(){
     knob.setAttribute('aria-valuenow', i + 1);
     if (i === shown) return; shown = i;
     const m = YEAR[i];
+    months.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
     out.month.textContent = m[0]; out.title.textContent = m[1]; out.text.textContent = m[2];
     out.img.src = `media/${m[3]}.jpg`; out.img.alt = m[4];
     knob.setAttribute('aria-valuetext', `${m[0]}: ${m[1]}. ${m[2]}`);
   }
   function placeKnob() {
     const a = arm * TAU;
-    const px = cx + Math.sin(a) * R, py = cy - Math.cos(a) * R;
+    const px = cx + Math.sin(a) * R * .86, py = cy - Math.cos(a) * R * .86;
     knob.style.transform = `translate(${px}px,${py}px) translate(-50%,-50%) rotate(${a}rad)`;
     /* hint sits inside the field, trailing the arm */
-    const h = a - .42; hint.style.transform = `translate(${cx + Math.sin(h) * R * .74}px,${cy - Math.cos(h) * R * .74}px) translate(-50%,-50%)`;
+    const h = a - .62; hint.style.transform = `translate(${cx + Math.sin(h) * R * .6}px,${cy - Math.cos(h) * R * .6}px) translate(-50%,-50%)`;
   }
 
   /* ---------- loop ---------- */
@@ -250,7 +248,7 @@ void main(){
     const dt = Math.min(.12, (t - last) / 1000 || .016); last = t;
     if (reveal < 1) {
       if (!t0) t0 = t;
-      const p = Math.min(1, (t - t0) / 3000), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const p = Math.min(1, (t - t0) / 1900), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
       reveal = p >= 1 ? 1 : e; arm = target = today + (p >= 1 ? 0 : e);
       if (p >= 1) { hero.classList.add('ready'); say(); }
     } else {
@@ -266,8 +264,9 @@ void main(){
     const h = hero.getBoundingClientRect(), f = slot.getBoundingClientRect();
     W = h.width; H = h.height; dpr = Math.min(devicePixelRatio || 1, W > 900 ? 1.75 : 2);
     cx = f.left - h.left + f.width / 2; cy = f.top - h.top + f.height / 2;
-    R = Math.min(f.width, f.height) / 2 - (f.width > 520 ? 58 : 44);
+    R = Math.min(f.width, f.height) / 2 - (f.width > 520 ? 70 : 50);
     for (const c of [gc, oc]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    months.forEach((b, i) => { const a = (i + .5) / 12 * TAU, r = R + (f.width > 520 ? 38 : 28); b.style.transform = `translate(-50%,-50%) translate(${Math.sin(a) * r}px,${-Math.cos(a) * r}px)`; });
     drawGround(); drawOverlay(); placeKnob(); kick();
   }
 
@@ -282,7 +281,7 @@ void main(){
   knob.addEventListener('pointermove', e => { if (dragging) pointTo(e); });
   ['pointerup', 'pointercancel'].forEach(n => knob.addEventListener(n, end));
   /* mouse can grab the field anywhere; touch taps a month so the page still scrolls */
-  slot.addEventListener('pointerdown', e => { const p = at(e); if (Math.hypot(p.x, p.y) > R + 44) return; if (e.pointerType === 'mouse') { e.preventDefault(); start(e); pointTo(e); } });
+  slot.addEventListener('pointerdown', e => { if (e.target.closest('.mo')) return; const p = at(e); if (Math.hypot(p.x, p.y) > R + 44) return; if (e.pointerType === 'mouse') { e.preventDefault(); start(e); pointTo(e); } });
   slot.addEventListener('pointermove', e => { if (dragging) pointTo(e); });
   ['pointerup', 'pointercancel'].forEach(n => slot.addEventListener(n, end));
   slot.addEventListener('click', e => { const p = at(e); if (Math.hypot(p.x, p.y) <= R + 44) { skip(); pointTo(e); } });
